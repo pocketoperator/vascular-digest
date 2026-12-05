@@ -260,6 +260,7 @@ async def build_digest(feeds: list[JournalFeed]) -> DigestReport:
     request = ChatCompletionRequest(
         model=SUMMARY_MODEL,
         temperature=0.3,
+        reasoning_effort="none",
         messages=[
             SystemMessage(content=_DIGEST_SYSTEM_PROMPT),
             UserMessage(content=f"Latest articles by journal:\n\n{payload}"),
