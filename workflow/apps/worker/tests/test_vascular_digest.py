@@ -1,4 +1,5 @@
 import asyncio
+import base64
 from datetime import timedelta
 
 import mistralai.workflows as workflows
@@ -47,20 +48,20 @@ async def stub_build_digest(feeds: list[vd.JournalFeed]) -> vd.DigestReport:
 
 
 @workflows.activity(name="synthesize-podcast-audio")
-async def stub_synthesize_podcast_audio(script: str) -> bytes:
-    return b"ID3-stub-mp3-bytes"
+async def stub_synthesize_podcast_audio(script: str) -> str:
+    return base64.b64encode(b"ID3-stub-mp3-bytes").decode("ascii")
 
 
 @workflows.activity(name="send-digest-email")
 async def stub_send_digest_email(
-    to: str, subject: str, html_body: str, audio: bytes, filename: str
+    to: str, subject: str, html_body: str, audio_b64: str, filename: str
 ) -> dict[str, str | None]:
     SENT_EMAILS.append(
         {
             "to": to,
             "subject": subject,
             "html_body": html_body,
-            "audio": audio,
+            "audio_b64": audio_b64,
             "filename": filename,
         }
     )
@@ -118,5 +119,5 @@ async def test_real_run_sends_email(temporal_env) -> None:
     sent = SENT_EMAILS[0]
     assert sent["to"] == "gian.etienne@gmail.com"
     assert sent["filename"].endswith(".mp3")
-    assert sent["audio"] == b"ID3-stub-mp3-bytes"
+    assert base64.b64decode(sent["audio_b64"]) == b"ID3-stub-mp3-bytes"
     assert "Vascular Research Digest" in sent["html_body"]

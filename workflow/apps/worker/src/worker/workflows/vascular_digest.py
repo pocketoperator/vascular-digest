@@ -272,15 +272,15 @@ async def build_digest(feeds: list[JournalFeed]) -> DigestReport:
 @workflows.activity(
     name="synthesize-podcast-audio", start_to_close_timeout=timedelta(seconds=240)
 )
-async def synthesize_podcast_audio(script: str) -> bytes:
+async def synthesize_podcast_audio(script: str) -> str:
     client = get_mistral_client()
     response = await client.audio.speech.complete_async(
         input=script, model=TTS_MODEL, voice_id=TTS_VOICE, response_format="mp3"
     )
     audio_data = response.audio_data
     if isinstance(audio_data, str):
-        audio_data = base64.b64decode(audio_data)
-    return bytes(audio_data)
+        return audio_data
+    return base64.b64encode(bytes(audio_data)).decode("ascii")
 
 
 @workflows.activity(
@@ -290,11 +290,10 @@ async def send_digest_email(
     to: str,
     subject: str,
     html_body: str,
-    audio: bytes,
+    audio_b64: str,
     filename: str,
     gmail: ToolCallClient = Depends(gmail_connector),
 ) -> dict[str, str | None]:
-    audio_b64 = base64.b64encode(audio).decode("ascii")
     if len(audio_b64) > GMAIL_ATTACHMENT_B64_LIMIT:
         raise WorkflowError(
             f"Audio attachment too large for Gmail ({len(audio_b64)} base64 chars); "
@@ -364,7 +363,7 @@ class VascularResearchDigestWorkflow:
                 )
             )
         report = await build_digest(feeds)
-        audio = await synthesize_podcast_audio(report.podcast_script)
+        audio_b64 = await synthesize_podcast_audio(report.podcast_script)
         now = workflows.workflow.now()
         generated_on = now.strftime("%B %d, %Y")
         subject = f"Vascular research digest - {generated_on}"
@@ -373,7 +372,7 @@ class VascularResearchDigestWorkflow:
         message_id: str | None = None
         if not prompt.dry_run:
             sent = await send_digest_email(
-                prompt.recipient, subject, html_body, audio, filename
+                prompt.recipient, subject, html_body, audio_b64, filename
             )
             message_id = sent.get("message_id")
         return VascularDigestOutput(
@@ -383,6 +382,6 @@ class VascularResearchDigestWorkflow:
             email_sent=not prompt.dry_run,
             message_id=message_id,
             audio_filename=filename,
-            audio_bytes=len(audio),
+            audio_bytes=len(base64.b64decode(audio_b64)),
             podcast_script=report.podcast_script,
         )
