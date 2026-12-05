@@ -34,6 +34,7 @@ gmail_connector = connector("gmail")
 
 SUMMARY_MODEL = "mistral-medium-latest"
 TTS_MODEL = "voxtral-mini-tts-3-0"
+TTS_VOICE = "gb_jane_neutral"
 CROSSREF_BASE = "https://api.crossref.org/journals"
 PUBMED_RSS = "https://pubmed.ncbi.nlm.nih.gov/rss/search/"
 GMAIL_ATTACHMENT_B64_LIMIT = 4_128_768
@@ -274,7 +275,7 @@ async def build_digest(feeds: list[JournalFeed]) -> DigestReport:
 async def synthesize_podcast_audio(script: str) -> bytes:
     client = get_mistral_client()
     response = await client.audio.speech.complete_async(
-        input=script, model=TTS_MODEL, response_format="mp3"
+        input=script, model=TTS_MODEL, voice_id=TTS_VOICE, response_format="mp3"
     )
     audio_data = response.audio_data
     if isinstance(audio_data, str):
