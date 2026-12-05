@@ -32,7 +32,7 @@ from mistralai.workflows.plugins.mistralai.connectors import (
 
 gmail_connector = connector("gmail")
 
-SUMMARY_MODEL = "mistral-large-latest"
+SUMMARY_MODEL = "mistral-medium-latest"
 TTS_MODEL = "voxtral-mini-tts-3-0"
 CROSSREF_BASE = "https://api.crossref.org/journals"
 PUBMED_RSS = "https://pubmed.ncbi.nlm.nih.gov/rss/search/"
@@ -260,7 +260,6 @@ async def build_digest(feeds: list[JournalFeed]) -> DigestReport:
     request = ChatCompletionRequest(
         model=SUMMARY_MODEL,
         temperature=0.3,
-        reasoning_effort="none",
         messages=[
             SystemMessage(content=_DIGEST_SYSTEM_PROMPT),
             UserMessage(content=f"Latest articles by journal:\n\n{payload}"),
